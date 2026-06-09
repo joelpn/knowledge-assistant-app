@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="KnowledgeAssistant.Domain\KnowledgeAssistant.Domain.csproj" />
+  <Project Path="KnowledgeAssistant.Application\KnowledgeAssistant.Application.csproj" />
+  <Project Path="KnowledgeAssistant.Infrastructure\KnowledgeAssistant.Infrastructure.csproj" />
+  <Project Path="KnowledgeAssistant.API\KnowledgeAssistant.API.csproj" />
+  <Build Version="17.0.31903.59" />
+</Solution>

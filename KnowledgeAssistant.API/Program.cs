@@ -1,0 +1,49 @@
+using KnowledgeAssistant.Application.Interfaces;
+using KnowledgeAssistant.Application.Services;
+using KnowledgeAssistant.Infrastructure.BackgroundServices;
+using KnowledgeAssistant.Infrastructure.Persistence;
+using KnowledgeAssistant.Infrastructure.Persistence.Repositories;
+using KnowledgeAssistant.Infrastructure.Services;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+        options.JsonSerializerOptions.DictionaryKeyPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    });
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+
+builder.Services.AddCors(options =>
+    options.AddDefaultPolicy(policy =>
+        policy.WithOrigins(builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? ["http://localhost:4200"])
+              .AllowAnyHeader()
+              .AllowAnyMethod()));
+
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+
+builder.Services.AddScoped<IKnowledgeService, KnowledgeService>();
+builder.Services.AddScoped<IKnowledgeRecordRepository, KnowledgeRecordRepository>();
+builder.Services.AddScoped<IAiEnrichmentService, AiEnrichmentService>();
+builder.Services.AddHttpClient<IOllamaService, OllamaClient>(client =>
+{
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddHostedService<KnowledgeProcessingBackgroundService>();
+
+var app = builder.Build();
+
+if (app.Environment.IsDevelopment())
+{
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}
+
+app.UseCors();
+app.MapControllers();
+
+app.Run();
