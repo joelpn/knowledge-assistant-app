@@ -17,8 +17,12 @@ public class OllamaClient : IOllamaService
     {
         _httpClient = httpClient;
         _logger = logger;
-        _baseUrl = configuration["Ollama:BaseUrl"] ?? "http://localhost:11434/api/generate";
-        _model = configuration["Ollama:Model"] ?? "qwen2.5-coder";
+        _baseUrl = configuration["Ollama:BaseUrl"]
+            ?? throw new InvalidOperationException(
+                "La configuración 'Ollama:BaseUrl' es obligatoria. Verifica appsettings.json o User Secrets.");
+        _model = configuration["Ollama:Model"]
+            ?? throw new InvalidOperationException(
+                "La configuración 'Ollama:Model' es obligatoria. Verifica appsettings.json o User Secrets.");
     }
 
     public async Task<string> GenerateTextAsync(string prompt)

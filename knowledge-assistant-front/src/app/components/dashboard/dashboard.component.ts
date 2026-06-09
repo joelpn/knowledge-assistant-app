@@ -10,10 +10,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
-import { debounceTime, distinctUntilChanged, filter, interval, map, startWith, switchMap } from 'rxjs';
+import { combineLatest, debounceTime, distinctUntilChanged, filter, interval, map, startWith, switchMap } from 'rxjs';
 import { CreateDialogComponent } from '../create-dialog/create-dialog.component';
 import { KnowledgeRecord } from '../../models/knowledge-record.model';
 import { KnowledgeService } from '../../services/knowledge.service';
@@ -34,6 +35,7 @@ import { KnowledgeService } from '../../services/knowledge.service';
     MatProgressSpinnerModule,
     MatChipsModule,
     MatDialogModule,
+    MatSelectModule,
     MatTooltipModule,
   ],
   template: `
@@ -66,23 +68,44 @@ import { KnowledgeService } from '../../services/knowledge.service';
         </div>
       }
 
-      <mat-form-field appearance="outline" class="search-field">
-        <mat-icon matPrefix>search</mat-icon>
-        <input
-          matInput
-          placeholder="Buscar por título o contenido..."
-          [formControl]="searchControl"
-        />
-        <button
-          *ngIf="searchControl.value"
-          matSuffix
-          mat-icon-button
-          aria-label="Clear"
-          (click)="searchControl.reset()"
-        >
-          <mat-icon>close</mat-icon>
-        </button>
-      </mat-form-field>
+      <div class="filters-row">
+        <mat-form-field appearance="outline" class="search-field">
+          <mat-icon matPrefix>search</mat-icon>
+          <input
+            matInput
+            placeholder="Buscar por título o contenido..."
+            [formControl]="searchControl"
+          />
+          <button
+            *ngIf="searchControl.value"
+            matSuffix
+            mat-icon-button
+            aria-label="Clear"
+            (click)="searchControl.reset()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="category-field">
+          <mat-icon matPrefix>folder</mat-icon>
+          <mat-select [formControl]="categoryControl" placeholder="Todas las categorías">
+            <mat-option [value]="null">Todas las categorías</mat-option>
+            @for (cat of categories; track cat) {
+              <mat-option [value]="cat">{{ cat }}</mat-option>
+            }
+          </mat-select>
+          <button
+            *ngIf="categoryControl.value"
+            matSuffix
+            mat-icon-button
+            aria-label="Clear category"
+            (click)="categoryControl.reset(); $event.stopPropagation()"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </mat-form-field>
+      </div>
 
       <div class="table-wrapper">
         @if (loading) {
@@ -246,8 +269,19 @@ import { KnowledgeService } from '../../services/knowledge.service';
         height: 20px;
       }
 
+      .filters-row {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+
       .search-field {
-        width: 100%;
+        flex: 1;
+      }
+
+      .category-field {
+        width: 220px;
+        flex-shrink: 0;
       }
 
       .table-wrapper {
@@ -356,6 +390,16 @@ export class DashboardComponent {
   private readonly dialog = inject(MatDialog);
 
   readonly searchControl = new FormControl('');
+  readonly categoryControl = new FormControl<string | null>(null);
+
+  readonly categories = [
+    'Técnica',
+    'Financiera',
+    'Legal',
+    'Recursos Humanos',
+    'Operaciones',
+    'Estrategia',
+  ];
 
   records: KnowledgeRecord[] = [];
   total = 0;
@@ -373,12 +417,12 @@ export class DashboardComponent {
   readonly displayedColumns = ['title', 'category', 'aiStatus', 'createdAt', 'acciones'];
 
   constructor() {
-    this.searchControl.valueChanges
+    combineLatest([
+      this.searchControl.valueChanges.pipe(debounceTime(400), distinctUntilChanged(), startWith('')),
+      this.categoryControl.valueChanges.pipe(startWith(null)),
+    ])
       .pipe(
-        debounceTime(400),
-        distinctUntilChanged(),
-        startWith(''),
-        switchMap((search) => {
+        switchMap(([search, category]) => {
           this.pageIndex = 0;
           this.loading = true;
           this.loadError = false;
@@ -386,6 +430,7 @@ export class DashboardComponent {
             this.pageIndex + 1,
             this.pageSize,
             search ?? undefined,
+            category ?? undefined,
           );
         }),
         takeUntilDestroyed(this.destroyRef),
@@ -435,6 +480,7 @@ export class DashboardComponent {
         this.pageIndex + 1,
         this.pageSize,
         this.searchControl.value ?? undefined,
+        this.categoryControl.value ?? undefined,
       )
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

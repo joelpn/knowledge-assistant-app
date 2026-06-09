@@ -1,19 +1,30 @@
 using KnowledgeAssistant.Application.Interfaces;
 using KnowledgeAssistant.Application.Services;
+using KnowledgeAssistant.Application.Validators;
 using KnowledgeAssistant.Infrastructure.BackgroundServices;
 using KnowledgeAssistant.Infrastructure.Persistence;
 using KnowledgeAssistant.Infrastructure.Persistence.Repositories;
 using KnowledgeAssistant.Infrastructure.Services;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
+builder.Services.AddValidatorsFromAssemblyContaining<CreateKnowledgeRecordDtoValidator>();
+builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddControllers()
     .AddJsonOptions(options =>
     {
         options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
         options.JsonSerializerOptions.DictionaryKeyPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
     });
+builder.Services.AddApiVersioning(options =>
+{
+    options.ReportApiVersions = true;
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.DefaultApiVersion = new(1, 0);
+});
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 

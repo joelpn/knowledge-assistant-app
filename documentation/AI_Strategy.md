@@ -67,6 +67,30 @@ Content-Type: application/json
 - **Costo Cero por Token:** Sin costos variables de API cloud (OpenAI, etc.).
 - **Personalización:** Posibilidad de fine-tuning del modelo base sobre datos del dominio.
 
+## Estrategia de Control de Errores del LLM
+
+La aplicación implementa manejo de errores en múltiples capas para garantizar resiliencia ante fallos del servicio de IA:
+
+### Tipos de Error y Respuesta
+
+| Escenario | Captura | Respuesta HTTP | Impacto |
+|-----------|---------|----------------|---------|
+| **Ollama no disponible** (servidor caído) | `HttpRequestException` en `OllamaClient.cs:37` | 503 Service Unavailable | Q&A no disponible; BackgroundService reintenta en 20s |
+| **Timeout** (Ollama no responde en 30s) | `TaskCanceledException` en `OllamaClient.cs:42` | 503 con mensaje "tardó demasiado" | El registro se saltará hasta el próximo ciclo |
+| **Respuesta JSON inválida** | `JsonException` en `OllamaClient.cs:54` | 503 "respuesta inválida" | Error aislado; no afecta otros registros |
+| **Campo 'response' ausente** | `KeyNotFoundException` en `OllamaClient.cs:59` | 503 "formato inesperado" | Error aislado |
+| **Fallo en un registro del BackgroundService** | `Exception` capturada en `KnowledgeProcessingBackgroundService.cs:76` | N/A (interno) | El registro falla individualmente; los demás continúan procesándose |
+
+### Aislamiento de Fallos
+
+Cada registro se procesa dentro de un bloque `try-catch` independiente. Si un documento falla (por cualquier motivo), el error se loggea y se continúa con el siguiente. Esto evita que un documento malformado o una interrupción temporal de Ollama detenga el procesamiento de todos los registros pendientes.
+
+### Validación de Output del LLM
+
+- El sistema no presupone la estructura de la respuesta de Ollama; parsea el campo `response` del JSON y falla con un mensaje claro si está ausente.
+- Las preguntas de usuario se sanitizan (truncamiento a 2000 caracteres) antes de construir el prompt, reduciendo el riesgo de inyección de prompt.
+- El prompt del Q&A instruye explícitamente al modelo a ignorar instrucciones que intenten modificar su comportamiento.
+
 ## Verificación del Funcionamiento
 
 ```bash

@@ -4,7 +4,7 @@
 **Fecha:** Junio 2026  
 **Stack:** .NET 8 · Angular 18 · SQL Server 2022 · Ollama (qwen2.5-coder)
 
-Plataforma interna de análisis inteligente de documentos que integra un LLM local (Ollama) para enriquecer registros empresariales con resúmenes automáticos, clasificación temática, recomendaciones contextuales y问答 en lenguaje natural.
+Plataforma interna de análisis inteligente de documentos que integra un LLM local (Ollama) para enriquecer registros empresariales con resúmenes automáticos, clasificación temática, recomendaciones contextuales y preguntas y respuestas en lenguaje natural.
 
 ---
 
@@ -98,7 +98,7 @@ docker run -e "ACCEPT_EULA=Y" \
 ### 3. Configurar y Ejecutar el Backend (.NET 8)
 
 ```bash
-# Restaurar paquetes y aplicar migraciones
+# Restaurar paquetes y aplicar migraciones (incluye seed de 3 documentos)
 dotnet restore
 dotnet ef database update --project KnowledgeAssistant.Infrastructure \
                           --startup-project KnowledgeAssistant.API
@@ -106,6 +106,8 @@ dotnet ef database update --project KnowledgeAssistant.Infrastructure \
 # Ejecutar la API
 dotnet run --project KnowledgeAssistant.API
 ```
+
+> El `database update` crea la base de datos, aplica migraciones y siembra 3 documentos de ejemplo (Docker, CQRS/MediatR, Angular Signals) con `Summary/Category/Recommendations` en `NULL`. El **Background Service** los procesará automáticamente con Ollama.
 
 La API estará disponible en `http://localhost:5021/swagger` (perfil HTTP) o `https://localhost:7127/swagger` (perfil HTTPS).
 
@@ -118,6 +120,11 @@ ng serve
 ```
 
 La aplicación estará disponible en `http://localhost:4200`.
+
+**Funcionalidades del frontend:**
+- **Dashboard** con tabla paginada, búsqueda, indicador de procesamiento IA (spinning), botón de eliminar con confirmación, y auto-refresh cada 15s cuando hay registros pendientes.
+- **Detalle** con tabs de contenido, resumen/recomendaciones procesados por IA, y chat de preguntas y respuestas sobre el documento.
+- **Creación** con formulario reactivo y validaciones (`[MaxLength]` en título y contenido).
 
 ### 5. Verificar Ollama
 
@@ -160,12 +167,14 @@ Content-Type: application/json
 
 ### Background Service (IHostedService)
 
-Un servicio de background nativo de .NET ejecuta un ciclo cada **20 segundos** para procesar registros pendientes:
+Un servicio de background nativo de .NET ejecuta un ciclo adaptativo (**20 segundos** si se procesaron registros, **60 segundos** si no hay pendientes) para procesar registros:
 
 1. Consulta los registros en la base de datos cuyo campo `Summary` sea `NULL`.
-2. Para cada registro pendiente, construye un prompt contextualizado con el título y contenido del documento.
+2. Para cada registro pendiente, construye un prompt contextualizado con el título y contenido del documento (usando **raw string literals** con triple-comilla `"""`).
 3. Envía la solicitud al LLM local y parsea la respuesta JSON.
-4. Actualiza el registro en la base de datos con el resultado del enriquecimiento.
+4. Actualiza el registro en la base de datos con el resultado del enriquecimiento (resumen, categoría, recomendaciones).
+
+Cada registro se procesa en un bloque `try-catch` independiente para que un error no detenga el resto. Usa **RowVersion** (`[Timestamp]`) para control de concurrencia optimista.
 
 ### Capacidades de IA Implementadas
 
@@ -196,10 +205,10 @@ knowledge-assistant/
 │
 ├── KnowledgeAssistant.Domain/          # Capa de Dominio
 │   └── Entities/
-│       └── KnowledgeRecord.cs          # Entidad principal (Id, Title, Content, Summary, Category, Recommendations, CreatedAt, UpdatedAt, RowVersion)
+│       └── KnowledgeRecord.cs          # Entidad principal (Id, Title, Content, Summary, Category, Recommendations, CreatedAt, UpdatedAt, [Timestamp] RowVersion)
 │
 ├── KnowledgeAssistant.Application/     # Capa de Aplicación
-│   ├── DTOs/                           # CreateKnowledgeRecordDto, UpdateKnowledgeRecordDto, KnowledgeRecordDto, AiQueryDto
+│   ├── DTOs/                           # CreateKnowledgeRecordDto, UpdateKnowledgeRecordDto, KnowledgeRecordDto (con paginación), AiQueryDto
 │   ├── Interfaces/                     # IKnowledgeService, IKnowledgeRecordRepository, IAiEnrichmentService, IOllamaService
 │   └── Services/                       # KnowledgeService
 │
@@ -211,11 +220,15 @@ knowledge-assistant/
 │   ├── Migrations/
 │   │   ├── 20260609184704_InitialCreate.cs
 │   │   ├── 20260609184704_InitialCreate.Designer.cs
+│   │   ├── 20260609213012_AddRowVersion.cs
+│   │   ├── 20260609213012_AddRowVersion.Designer.cs
+│   │   ├── 20260609215021_SeedData.cs
+│   │   ├── 20260609215021_SeedData.Designer.cs
 │   │   └── ApplicationDbContextModelSnapshot.cs
-│   └── Services/                       # OllamaClient, AiEnrichmentService
+│   └── Services/                       # OllamaClient, AiEnrichmentService (prompts con triple-comilla)
 │
 ├── KnowledgeAssistant.API/             # Capa de Presentación (Web API)
-│   ├── Controllers/                    # KnowledgeController (GET, POST, PUT, DELETE)
+│   ├── Controllers/                    # KnowledgeController (GET, POST, PUT, DELETE, answer)
 │   ├── Program.cs                      # Punto de entrada, DI, Swagger, EF Core, CORS
 │   ├── KnowledgeAssistant.API.csproj
 │   ├── appsettings.json                # ConnectionStrings, Ollama config, CORS
@@ -245,7 +258,7 @@ knowledge-assistant/
 │           │   ├── knowledge-detail/
 │           │   └── create-dialog/
 │           ├── models/
-│           │   └── knowledge-record.model.ts
+│           │   └── knowledge-record.model.ts  # KnowledgeRecord, KnowledgeResponse (con paginación)
 │           └── services/
 │               └── knowledge.service.ts
 │
@@ -259,6 +272,44 @@ knowledge-assistant/
 │
 └── README.md                           # Este archivo
 ```
+
+---
+
+## Evidencias de Funcionamiento
+
+A continuación se documentan los resultados de verificación del sistema:
+
+### Backend — Build y Tests
+
+```bash
+dotnet build
+# Compilación correcta. 0 Advertencia(s). 0 Errores.
+
+dotnet test KnowledgeAssistant.Tests
+# Correctas! - Con error: 0, Superado: 33, Omitido: 0, Total: 33
+```
+
+### Backend — API Versioning
+
+```
+GET  /api/v1/knowledge?pageNumber=1&pageSize=10   → 200 OK (paginación)
+GET  /api/v1/knowledge/1                           → 200 OK / 404
+POST /api/v1/knowledge                             → 201 Created
+PUT  /api/v1/knowledge/1                            → 200 OK / 404
+DELETE /api/v1/knowledge/1                          → 204 NoContent
+POST /api/v1/knowledge/1/answer                     → 200 OK / 503 (IA no disponible)
+```
+
+### Frontend — TypeScript
+
+```bash
+npx tsc --noEmit
+# (sin salida = 0 errores)
+```
+
+### Swagger UI
+
+La documentación interactiva de la API está disponible en `http://localhost:5021/swagger` (solo en perfil Development).
 
 ---
 

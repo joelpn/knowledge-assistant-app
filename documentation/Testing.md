@@ -53,15 +53,20 @@ ng test
 ng build
 ```
 
-## Proyectos de Prueba Propuestos
+## Proyectos de Prueba
 
 ```
 tests/
-├── KnowledgeAssistant.Domain.Tests/      # Pruebas unitarias de entidades
-├── KnowledgeAssistant.Application.Tests/ # Pruebas de casos de uso (mocked)
-├── KnowledgeAssistant.Infrastructure.Tests/ # Pruebas de integración (DB, Ollama)
-├── KnowledgeAssistant.API.Tests/         # Pruebas de integración de API
-└── KnowledgeAssistant.Frontend.Tests/    # Pruebas de componentes Angular
+├── KnowledgeAssistant.Tests/             # Tests unificados (existente)
+│   ├── KnowledgeServiceTests.cs          # Servicios de aplicación
+│   ├── OllamaClientTests.cs              # Cliente HTTP de Ollama (mockeado)
+│   ├── AiEnrichmentServiceTests.cs       # Servicios de enriquecimiento IA
+│   └── KnowledgeControllerTests.cs       # Controladores de API
+└── knowledge-assistant-front/src/app/    # Tests in-line junto a componentes
+    ├── services/knowledge.service.spec.ts
+    ├── components/dashboard/dashboard.component.spec.ts
+    ├── components/knowledge-detail/knowledge-detail.component.spec.ts
+    └── components/create-dialog/create-dialog.component.spec.ts
 ```
 
 ## Configuración de Pruebas en CI/CD
@@ -77,9 +82,24 @@ tests/
 
 ## Estado Actual
 
-- [ ] Proyectos de prueba creados (pendiente)
-- [ ] Pruebas unitarias de `KnowledgeRecord` (pendiente)
-- [ ] Pruebas de `ApplicationDbContext` (pendiente)
-- [ ] Pruebas de integración con Ollama mockeado (pendiente)
-- [ ] Pruebas de API controllers (pendiente)
-- [ ] Pruebas de frontend Angular (pendiente)
+### Backend (33 tests — xUnit + Moq)
+- [x] Proyecto `KnowledgeAssistant.Tests` creado con 4 test classes
+- [x] `KnowledgeServiceTests` (11 tests): CRUD, AnswerQuestion, sanitización, errores
+- [x] `OllamaClientTests` (6 tests): respuesta OK, HTTP error, JSON inválido, payload, configuración
+- [x] `AiEnrichmentServiceTests` (5 tests): summary, classification, recommendations, error propagation
+- [x] `KnowledgeControllerTests` (11 tests): GetAll, GetById, Create, Update, Delete, Answer, errores HTTP
+
+```bash
+# Ejecutar todas las pruebas backend
+dotnet test KnowledgeAssistant.Tests
+
+# Resultado: 33 passed, 0 failed
+```
+
+### Frontend (Karma + Jasmine — pendiente de entorno ChromeHeadless)
+- [x] `knowledge.service.spec.ts` (8 tests): getAll con paginación/búsqueda, CRUD, answerQuestion
+- [x] `dashboard.component.spec.ts` (10 tests): init, load, pagination, delete, AI status, error handling
+- [x] `knowledge-detail.component.spec.ts` (10 tests): load, edit, delete, Q&A, error states
+- [x] `create-dialog.component.spec.ts` (6 tests): form validation, save, error, trim
+
+> ⚠️ Los tests frontend están escritos y compilan correctamente (`tsc --noEmit` sin errores), pero requieren ChromeHeadless para ejecutarse en CI.

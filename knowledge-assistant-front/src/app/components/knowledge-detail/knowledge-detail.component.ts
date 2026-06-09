@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import { FormControl, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -19,10 +20,12 @@ import { KnowledgeService } from '../../services/knowledge.service';
   imports: [
     CommonModule,
     FormsModule,
+    ReactiveFormsModule,
     RouterLink,
     MatCardModule,
     MatTabsModule,
     MatInputModule,
+    MatFormFieldModule,
     MatButtonModule,
     MatProgressSpinnerModule,
     MatIconModule,
@@ -39,19 +42,25 @@ import { KnowledgeService } from '../../services/knowledge.service';
             <mat-icon>refresh</mat-icon>
             Refrescar
           </button>
-          <button
-            mat-stroked-button
-            color="warn"
-            [disabled]="deleting"
-            (click)="deleteRecord()"
-          >
-            @if (deleting) {
-              <mat-spinner diameter="18" />
-            } @else {
-              <mat-icon>delete</mat-icon>
-            }
-            Eliminar
-          </button>
+          @if (!editing) {
+            <button mat-stroked-button color="primary" (click)="startEditing()">
+              <mat-icon>edit</mat-icon>
+              Editar
+            </button>
+            <button
+              mat-stroked-button
+              color="warn"
+              [disabled]="deleting"
+              (click)="deleteRecord()"
+            >
+              @if (deleting) {
+                <mat-spinner diameter="18" />
+              } @else {
+                <mat-icon>delete</mat-icon>
+              }
+              Eliminar
+            </button>
+          }
         </div>
       </div>
 
@@ -69,7 +78,16 @@ import { KnowledgeService } from '../../services/knowledge.service';
       } @else if (record) {
         <mat-card class="header-card">
           <mat-card-header>
-            <mat-card-title>{{ record.title }}</mat-card-title>
+            @if (editing) {
+              <div class="edit-title-field">
+                <mat-form-field appearance="outline" class="full-width">
+                  <mat-label>Título</mat-label>
+                  <input matInput [formControl]="titleControl" />
+                </mat-form-field>
+              </div>
+            } @else {
+              <mat-card-title>{{ record.title }}</mat-card-title>
+            }
             <mat-card-subtitle>
               @if (record.category) {
                 <span class="category-badge">{{ record.category }}</span>
@@ -90,7 +108,34 @@ import { KnowledgeService } from '../../services/knowledge.service';
           <mat-tab-group animationDuration="300ms">
             <mat-tab label="Contenido original">
               <div class="tab-content">
-                <p class="content-text">{{ record.content }}</p>
+                @if (editing) {
+                  <mat-form-field appearance="outline" class="full-width">
+                    <mat-label>Contenido</mat-label>
+                    <textarea
+                      matInput
+                      [formControl]="contentControl"
+                      rows="12"
+                    ></textarea>
+                  </mat-form-field>
+                  <div class="edit-actions">
+                    <button mat-button (click)="cancelEditing()">Cancelar</button>
+                    <button
+                      mat-raised-button
+                      color="primary"
+                      [disabled]="titleControl.invalid || contentControl.invalid || saving"
+                      (click)="saveEdit()"
+                    >
+                      @if (saving) {
+                        <mat-spinner diameter="18" />
+                      } @else {
+                        <mat-icon>save</mat-icon>
+                      }
+                      Guardar
+                    </button>
+                  </div>
+                } @else {
+                  <p class="content-text">{{ record.content }}</p>
+                }
               </div>
             </mat-tab>
 
@@ -351,6 +396,26 @@ import { KnowledgeService } from '../../services/knowledge.service';
       .qa-send-btn mat-spinner {
         display: inline-block;
       }
+
+      .full-width {
+        width: 100%;
+      }
+
+      .edit-title-field {
+        width: 100%;
+        margin-bottom: 8px;
+      }
+
+      .edit-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 12px;
+      }
+
+      mat-spinner {
+        display: inline-block;
+      }
     `,
   ],
 })
@@ -371,6 +436,11 @@ export class KnowledgeDetailComponent {
   queryError = false;
   queryAnswer: string | null = null;
   deleting = false;
+
+  editing = false;
+  saving = false;
+  readonly titleControl = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+  readonly contentControl = new FormControl('', { nonNullable: true, validators: [Validators.required] });
 
   constructor() {
     this.route.paramMap
@@ -438,6 +508,39 @@ export class KnowledgeDetailComponent {
         },
         error: () => {
           this.loading = false;
+        },
+      });
+  }
+
+  startEditing(): void {
+    if (!this.record) return;
+    this.titleControl.setValue(this.record.title);
+    this.contentControl.setValue(this.record.content);
+    this.editing = true;
+  }
+
+  cancelEditing(): void {
+    this.editing = false;
+  }
+
+  saveEdit(): void {
+    if (!this.record || this.titleControl.invalid || this.contentControl.invalid) return;
+
+    this.saving = true;
+    this.knowledgeService
+      .update(this.record.id, {
+        title: this.titleControl.value.trim(),
+        content: this.contentControl.value.trim(),
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.record = updated;
+          this.editing = false;
+          this.saving = false;
+        },
+        error: () => {
+          this.saving = false;
         },
       });
   }
