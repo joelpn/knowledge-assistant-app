@@ -69,8 +69,12 @@ ApplicationDbContext (EF Core)        OllamaService (HttpClient)
 - [x] Scaffolding de los 4 proyectos con referencias cruzadas
 - [x] Entidad `KnowledgeRecord` en Domain
 - [x] `ApplicationDbContext` con configuración de entidad
-- [x] Migración inicial (`InitialCreate`) aplicada a SQL Server
-- [ ] Casos de uso / interfaces en Application (pendiente)
-- [ ] Controllers en API (pendiente)
-- [ ] OllamaClient / BackgroundService en Infrastructure (pendiente)
-- [ ] Frontend funcional (actualmente template default de Angular)
+- [x] Migraciones: InitialCreate, AddRowVersion, SeedData aplicadas a SQL Server
+- [x] Casos de uso e interfaces en Application (IKnowledgeService, IAiEnrichmentService, IOllamaService, IKnowledgeRecordRepository)
+- [x] Validadores con FluentValidation en Application
+- [x] Controllers en API (KnowledgeController con CRUD + Q&A)
+- [x] API Versioning (v1.0) implementado
+- [x] OllamaClient + AiEnrichmentService en Infrastructure
+- [x] BackgroundService con polling adaptativo (20s/60s)
+- [x] Frontend funcional con Angular 18 standalone, Material UI, Dashboard, Detalle, CreateDialog
+- [x] Pruebas unitarias backend (33 tests) y frontend (35 tests)

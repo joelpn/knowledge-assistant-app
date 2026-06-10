@@ -82,18 +82,19 @@ tests/
 
 ## Estado Actual
 
-### Backend (33 tests — xUnit + Moq)
-- [x] Proyecto `KnowledgeAssistant.Tests` creado con 4 test classes
+### Backend (53 tests — xUnit + Moq)
+- [x] Proyecto `KnowledgeAssistant.Tests` creado con 5 test classes
 - [x] `KnowledgeServiceTests` (11 tests): CRUD, AnswerQuestion, sanitización, errores
 - [x] `OllamaClientTests` (6 tests): respuesta OK, HTTP error, JSON inválido, payload, configuración
 - [x] `AiEnrichmentServiceTests` (5 tests): summary, classification, recommendations, error propagation
 - [x] `KnowledgeControllerTests` (11 tests): GetAll, GetById, Create, Update, Delete, Answer, errores HTTP
+- [x] `ValidatorTests` (20 tests) — CreateKnowledgeRecordDtoValidator (9), UpdateKnowledgeRecordDtoValidator (5), AiQueryDtoValidator (6): reglas de negocio, sanitización, control chars, XSS
 
 ```bash
 # Ejecutar todas las pruebas backend
 dotnet test KnowledgeAssistant.Tests
 
-# Resultado: 33 passed, 0 failed
+# Resultado: 53 passed, 0 failed
 ```
 
 ### Frontend (Karma + Jasmine — pendiente de entorno ChromeHeadless)

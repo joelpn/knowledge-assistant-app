@@ -34,8 +34,14 @@ builder.Services.AddCors(options =>
               .AllowAnyHeader()
               .AllowAnyMethod()));
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException(
+        "Connection string 'DefaultConnection' no configurada. " +
+        "Usa: dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"Server=...\" " +
+        "o variable de entorno ConnectionStrings__DefaultConnection.");
+
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString));
 
 builder.Services.AddScoped<IKnowledgeService, KnowledgeService>();
 builder.Services.AddScoped<IKnowledgeRecordRepository, KnowledgeRecordRepository>();

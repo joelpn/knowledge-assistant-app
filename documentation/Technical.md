@@ -7,7 +7,7 @@
 | Runtime | .NET SDK | 8.0 (fijado en `global.json`) |
 | Backend Framework | ASP.NET Core | 8.0 |
 | ORM | Entity Framework Core | 8.0.0 |
-| Base de Datos | SQL Server 2022 (Docker) | latest (mcr.microsoft.com/mssql/server) |
+| Base de Datos | SQL Server 2022 Express (Docker) | express (mcr.microsoft.com/mssql/server) |
 | API Docs | Swashbuckle (Swagger) | 6.6.2 |
 | OpenAPI | Microsoft.AspNetCore.OpenApi | 8.0.27 |
 | Frontend | Angular (standalone) | 18.2.21 |
@@ -16,13 +16,33 @@
 
 ## Configuración de Base de Datos
 
-**Archivo:** `KnowledgeAssistant.API/appsettings.json`
+La cadena de conexión NO está almacenada en `appsettings.json` (archivo comiteado). Debes configurarla mediante:
+
+### Opción A: User Secrets (recomendado para desarrollo)
+
+```bash
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" \
+    "Server=localhost,1433;Database=KnowledgeAssistantDb;User Id=sa;Password=TuPassword;TrustServerCertificate=True"
+```
+
+### Opción B: Variable de entorno
+
+```bash
+# Linux/macOS
+export ConnectionStrings__DefaultConnection="Server=localhost,1433;Database=KnowledgeAssistantDb;User Id=sa;Password=TuPassword;TrustServerCertificate=True"
+
+# Windows PowerShell
+$env:ConnectionStrings__DefaultConnection = "Server=localhost,1433;Database=KnowledgeAssistantDb;User Id=sa;Password=TuPassword;TrustServerCertificate=True"
+```
+
+### Opción C: Archivo .env (excluido del repo)
+
+Crear archivo `.env` en la raíz del proyecto con la variable de entorno y ejecutar con un cargador de dotenv.
+
+**Configuración de Ollama** (en `appsettings.json` — no contiene secretos):
 
 ```json
 {
-  "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost,1433;Database=KnowledgeAssistantDb;User Id=sa;Password=Knowledge@2024;TrustServerCertificate=True"
-  },
   "Ollama": {
     "BaseUrl": "http://localhost:11434/api/generate",
     "Model": "qwen2.5-coder"
@@ -77,18 +97,16 @@ dotnet ef database update \
 ## Frontend (Angular 18)
 
 - **Arquitectura:** Standalone components (sin NgModules)
-- **Router:** Configurado con rutas vacías (pendiente de implementar)
+- **Router:** Configurado con rutas /dashboard y /knowledge/:id
 - **Animaciones:** `provideAnimationsAsync('noop')`
-- **HTTP Client:** No configurado aún (pendiente)
+- **HTTP Client:** Configurado con provideHttpClient(withFetch()) y consume environment.apiBaseUrl
 
 ## Variables de Entorno
 
-Archivo `.env` (solo como referencia, no usado en runtime):
+| Variable | Propósito | Ejemplo |
+|----------|-----------|---------|
+| `ConnectionStrings__DefaultConnection` | Cadena de conexión a SQL Server | `Server=localhost,1433;Database=KnowledgeAssistantDb;User Id=sa;Password=MiPass;TrustServerCertificate=True` |
+| `Ollama:BaseUrl` | URL del endpoint de Ollama | `http://localhost:11434/api/generate` |
+| `Ollama:Model` | Modelo de IA a utilizar | `qwen2.5-coder` |
 
-```env
-DB_CONNECTION="Server=localhost,1433;Database=KnowledgeDb;User Id=sa;Password=root;TrustServerCertificate=True"
-AI_ENDPOINT="http://localhost:11434/api/generate"
-AI_MODEL="qwen2.5-coder"
-```
-
-> **Nota:** La conexión real se toma de `appsettings.json` -> `ConnectionStrings:DefaultConnection` usando `KnowledgeAssistantDb`.
+> **Nota:** El archivo `.env` está incluido en `.gitignore`. Puedes usarlo localmente pero no está soportado nativamente por .NET; se recomienda `dotnet user-secrets` para desarrollo.

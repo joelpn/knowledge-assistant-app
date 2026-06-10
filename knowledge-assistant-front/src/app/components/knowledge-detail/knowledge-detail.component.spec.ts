@@ -4,6 +4,7 @@ import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { ActivatedRoute } from '@angular/router';
 import { provideRouter } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
 import { KnowledgeDetailComponent } from './knowledge-detail.component';
 import { KnowledgeService } from '../../services/knowledge.service';
 import { KnowledgeRecord } from '../../models/knowledge-record.model';
@@ -89,7 +90,8 @@ describe('KnowledgeDetailComponent', () => {
     paramMapSubject.next({ get: () => '1' });
     fixture.detectChanges();
 
-    spyOn(window, 'confirm').and.returnValue(true);
+    const dialog = TestBed.inject(MatDialog);
+    spyOn(dialog, 'open').and.returnValue({ afterClosed: () => of(true) } as any);
     mockService.delete.and.returnValue(of(void 0));
     const routerSpy = spyOn(component['router'], 'navigate');
 
@@ -99,12 +101,13 @@ describe('KnowledgeDetailComponent', () => {
     expect(routerSpy).toHaveBeenCalledWith(['/dashboard']);
   });
 
-  it('should not delete without confirmation', () => {
+  it('should not delete without dialog confirmation', () => {
     mockService.getById.and.returnValue(of(mockRecord));
     paramMapSubject.next({ get: () => '1' });
     fixture.detectChanges();
 
-    spyOn(window, 'confirm').and.returnValue(false);
+    const dialog = TestBed.inject(MatDialog);
+    spyOn(dialog, 'open').and.returnValue({ afterClosed: () => of(false) } as any);
 
     component.deleteRecord();
 

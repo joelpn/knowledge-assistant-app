@@ -9,8 +9,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTabsModule } from '@angular/material/tabs';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { filter, interval, switchMap, takeWhile } from 'rxjs';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { KnowledgeRecord } from '../../models/knowledge-record.model';
 import { KnowledgeService } from '../../services/knowledge.service';
 
@@ -29,6 +31,7 @@ import { KnowledgeService } from '../../services/knowledge.service';
     MatButtonModule,
     MatProgressSpinnerModule,
     MatIconModule,
+    MatDialogModule,
   ],
   template: `
     <div class="detail-container">
@@ -423,6 +426,7 @@ export class KnowledgeDetailComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly knowledgeService = inject(KnowledgeService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly dialog = inject(MatDialog);
 
   record: KnowledgeRecord | null = null;
   loading = true;
@@ -546,20 +550,32 @@ export class KnowledgeDetailComponent {
   }
 
   deleteRecord(): void {
-    if (!this.recordId || !window.confirm('¿Eliminar este registro permanentemente?')) return;
+    if (!this.recordId) return;
 
-    this.deleting = true;
-    this.knowledgeService
-      .delete(this.recordId)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.router.navigate(['/dashboard']);
-        },
-        error: () => {
-          this.deleting = false;
-        },
-      });
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        title: 'Confirmar eliminación',
+        message: '¿Eliminar este registro permanentemente?',
+      },
+    });
+
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
+      if (!result) return;
+
+      this.deleting = true;
+      this.knowledgeService
+        .delete(this.recordId!)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.router.navigate(['/dashboard']);
+          },
+          error: () => {
+            this.deleting = false;
+          },
+        });
+    });
   }
 
   sendQuery(): void {

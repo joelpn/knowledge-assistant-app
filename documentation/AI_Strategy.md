@@ -33,7 +33,7 @@ Content-Type: application/json
 }
 ```
 
-## Capacidades Planificadas
+## Capacidades Implementadas
 
 | Capacidad | Prompt | Output esperado |
 |-----------|--------|-----------------|

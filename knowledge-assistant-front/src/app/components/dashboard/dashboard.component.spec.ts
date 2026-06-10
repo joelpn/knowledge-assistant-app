@@ -3,6 +3,7 @@ import { By } from '@angular/platform-browser';
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
 import { of, throwError } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
 import { DashboardComponent } from './dashboard.component';
 import { KnowledgeService } from '../../services/knowledge.service';
 import { KnowledgeResponse } from '../../models/knowledge-record.model';
@@ -108,8 +109,9 @@ describe('DashboardComponent', () => {
     expect(component.records).toEqual([]);
   });
 
-  it('should call delete with confirmation and refresh on success', () => {
-    spyOn(window, 'confirm').and.returnValue(true);
+  it('should call delete with dialog confirmation and refresh on success', () => {
+    const dialog = TestBed.inject(MatDialog);
+    spyOn(dialog, 'open').and.returnValue({ afterClosed: () => of(true) } as any);
     mockService.delete.and.returnValue(of(void 0));
 
     component.deleteRecord(1);
@@ -118,8 +120,9 @@ describe('DashboardComponent', () => {
     expect(mockService.getAll).toHaveBeenCalled();
   });
 
-  it('should not call delete without confirmation', () => {
-    spyOn(window, 'confirm').and.returnValue(false);
+  it('should not call delete without dialog confirmation', () => {
+    const dialog = TestBed.inject(MatDialog);
+    spyOn(dialog, 'open').and.returnValue({ afterClosed: () => of(false) } as any);
 
     component.deleteRecord(1);
 

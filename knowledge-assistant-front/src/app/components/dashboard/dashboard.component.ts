@@ -15,6 +15,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { RouterLink } from '@angular/router';
 import { combineLatest, debounceTime, distinctUntilChanged, filter, interval, map, startWith, switchMap } from 'rxjs';
+import { ConfirmDialogComponent } from '../confirm-dialog/confirm-dialog.component';
 import { CreateDialogComponent } from '../create-dialog/create-dialog.component';
 import { KnowledgeRecord } from '../../models/knowledge-record.model';
 import { KnowledgeService } from '../../services/knowledge.service';
@@ -517,21 +518,31 @@ export class DashboardComponent {
   }
 
   deleteRecord(id: number): void {
-    if (!window.confirm('¿Eliminar este registro permanentemente?')) return;
+    const dialogRef = this.dialog.open(ConfirmDialogComponent, {
+      width: '400px',
+      data: {
+        title: 'Confirmar eliminación',
+        message: '¿Eliminar este registro permanentemente?',
+      },
+    });
 
-    this.deletingId = id;
-    this.knowledgeService
-      .delete(id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          this.deletingId = null;
-          this.refresh();
-        },
-        error: () => {
-          this.deletingId = null;
-        },
-      });
+    dialogRef.afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(result => {
+      if (!result) return;
+
+      this.deletingId = id;
+      this.knowledgeService
+        .delete(id)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: () => {
+            this.deletingId = null;
+            this.refresh();
+          },
+          error: () => {
+            this.deletingId = null;
+          },
+        });
+    });
   }
 
   onPageChange(event: PageEvent): void {

@@ -88,14 +88,31 @@ cd knowledge-assistant
 ### 2. Levantar SQL Server con Docker
 
 ```bash
-docker run -e "ACCEPT_EULA=Y" \
-           -e "MSSQL_SA_PASSWORD=Knowledge@2024" \
+# Usando docker-compose (recomendado)
+docker compose up -d
+
+# O manualmente:
+docker run -e "ACCEPT_EULA=sa" \
+           -e "MSSQL_SA_PASSWORD=Root1234" \
            -p 1433:1433 \
            --name sqlserver-knowledge \
-           -d mcr.microsoft.com/mssql/server:2022-latest
+           -d mcr.microsoft.com/mssql/server:2022-express
 ```
 
-### 3. Configurar y Ejecutar el Backend (.NET 8)
+### 3. Configurar Connection String (NUNCA comiteada en appsettings.json)
+
+La cadena de conexión se configura mediante variable de entorno o `dotnet user-secrets`:
+
+```bash
+# Opción A (recomendada): User Secrets
+dotnet user-secrets set "ConnectionStrings:DefaultConnection" \
+    "Server=localhost,1433;Database=KnowledgeAssistantDb;User Id=sa;Password=Root1234;TrustServerCertificate=True"
+
+# Opción B: Variable de entorno
+export ConnectionStrings__DefaultConnection="Server=localhost,1433;Database=KnowledgeAssistantDb;User Id=sa;Password=Root1234;TrustServerCertificate=True"
+```
+
+### 4. Configurar y Ejecutar el Backend (.NET 8)
 
 ```bash
 # Restaurar paquetes y aplicar migraciones (incluye seed de 3 documentos)
@@ -111,7 +128,7 @@ dotnet run --project KnowledgeAssistant.API
 
 La API estará disponible en `http://localhost:5021/swagger` (perfil HTTP) o `https://localhost:7127/swagger` (perfil HTTPS).
 
-### 4. Configurar y Ejecutar el Frontend (Angular 18)
+### 5. Configurar y Ejecutar el Frontend (Angular 18)
 
 ```bash
 cd knowledge-assistant-front
@@ -126,7 +143,7 @@ La aplicación estará disponible en `http://localhost:4200`.
 - **Detalle** con tabs de contenido, resumen/recomendaciones procesados por IA, y chat de preguntas y respuestas sobre el documento.
 - **Creación** con formulario reactivo y validaciones (`[MaxLength]` en título y contenido).
 
-### 5. Verificar Ollama
+### 6. Verificar Ollama
 
 ```bash
 # Asegurarse de que el modelo esté descargado
@@ -286,7 +303,7 @@ dotnet build
 # Compilación correcta. 0 Advertencia(s). 0 Errores.
 
 dotnet test KnowledgeAssistant.Tests
-# Correctas! - Con error: 0, Superado: 33, Omitido: 0, Total: 33
+# Correctas! - Con error: 0, Superado: 53, Omitido: 0, Total: 53
 ```
 
 ### Backend — API Versioning
@@ -310,6 +327,8 @@ npx tsc --noEmit
 ### Swagger UI
 
 La documentación interactiva de la API está disponible en `http://localhost:5021/swagger` (solo en perfil Development).
+
+![Swagger UI](screenshot_UI_Swagger.png)
 
 ---
 
