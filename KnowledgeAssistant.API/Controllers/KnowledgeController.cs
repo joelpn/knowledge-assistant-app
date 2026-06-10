@@ -5,8 +5,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace KnowledgeAssistant.API.Controllers;
 
 [ApiController]
-[ApiVersion("1.0")]
-[Route("api/v{version:apiVersion}/knowledge")]
+[Route("api/v1/knowledge")]
 public class KnowledgeController : ControllerBase
 {
     private readonly IKnowledgeService _knowledgeService;

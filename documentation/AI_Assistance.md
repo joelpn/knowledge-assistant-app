@@ -1,36 +1,46 @@
-# AI Assistance
-
-Este documento registra cómo se utilizó inteligencia artificial (asistentes de código) durante el desarrollo del proyecto.
+# AI Assistance — Reporte de Uso de Asistentes de Código
 
 ## Herramientas Utilizadas
 
-- **OpenCode** — Asistente de código en terminal para scaffolding, debugging y generación de documentación.
-- **Ollama (qwen2.5-coder)** — Modelo local utilizado para tareas auxiliares de generación y revisión de código.
+| Herramienta | Versión | Propósito |
+|-------------|---------|-----------|
+| **OpenCode** | big-pickle | Asistente de código en terminal para scaffolding, refactorización, generación de documentación y validación de calidad |
+| **Ollama (qwen2.5-coder)** | 1.5b | Modelo local de apoyo para generación y revisión de fragmentos de código |
 
-## Tareas Asistidas por IA
+## Módulos Asistidos por IA
 
-| Tarea | Herramienta | Descripción |
-|-------|-----------|-------------|
-| Scaffolding de Clean Architecture | OpenCode | Generación de proyectos, referencias cruzadas y estructura de capas |
-| Configuración de Docker (SQL Server) | OpenCode | Comandos para levantar contenedor, solución de conflictos de puertos/nombres |
-| Migraciones EF Core | OpenCode | Generación y aplicación de migración inicial |
-| Documentación técnica | OpenCode | Generación y actualización de archivos de documentación |
-| Debugging | OpenCode | Identificación de errores de conexión Docker, configuración de PATH para `dotnet-ef` |
+| Módulo / Archivo | Tipo de Asistencia | Herramienta |
+|------------------|-------------------|-------------|
+| `KnowledgeAssistant.Domain/` | Scaffolding de entidad `KnowledgeRecord` con propiedades y Data Annotations | OpenCode |
+| `KnowledgeAssistant.Application/` | Interfaces, DTOs, Servicios, Validadores FluentValidation | OpenCode |
+| `KnowledgeAssistant.Infrastructure/` | `ApplicationDbContext`, repositorios, `OllamaClient`, `AiEnrichmentService` con prompts | OpenCode |
+| `KnowledgeAssistant.Infrastructure/BackgroundServices/` | `KnowledgeProcessingBackgroundService` con polling adaptativo | OpenCode |
+| `KnowledgeAssistant.API/` | `KnowledgeController`, `Program.cs` con DI, versioning, CORS, Swagger | OpenCode |
+| `knowledge-assistant-front/` | Componentes Angular (Dashboard, Detail, CreateDialog, ConfirmDialog), servicios, routing | OpenCode |
+| `KnowledgeAssistant.Tests/` | Tests unitarios (KnowledgeService, OllamaClient, AiEnrichmentService, Controller, Validators) | OpenCode |
+| `documentation/` | Documentación arquitectónica, técnica, operativa, IA y pruebas | OpenCode |
+| `docker-compose.yml` | Configuración de SQL Server Express con healthcheck | OpenCode |
+| Refactorización de seguridad | Migración de ConnectionString a variables de entorno (`Program.cs:37-41`) | OpenCode |
+| Refactorización de UI | Reemplazo de `window.confirm()` por `MatDialog` en delete | OpenCode |
 
-## Validación de Calidad del Código Generado
+## Proceso de Validación de Calidad del Código Generado
 
-Para asegurar que el código generado por IA cumple con los estándares del proyecto, se aplicaron los siguientes controles:
+Cada fragmento generado por IA fue sometido al siguiente pipeline de validación:
 
-| Control | Método | Herramienta |
-|---------|--------|-------------|
-| **Compilación** | Verificar que `dotnet build` y `ng build` produzcan 0 errores | .NET SDK, Angular CLI |
-| **Análisis estático** | Ejecutar `npx tsc --noEmit` para detectar errores de tipos | TypeScript Compiler |
-| **Pruebas unitarias** | Ejecutar `dotnet test` para validar comportamiento | xUnit + Moq |
-| **Convenciones del proyecto** | Revisión manual de patrones (records, inyección funcional, Clean Architecture) | Revisión por pares |
-| **Seguridad** | Verificación de que no se hardcodeen secretos ni se expongan configuraciones sensibles | dotnet user-secrets |
+| Control | Método | Herramienta | Resultado |
+|---------|--------|-------------|-----------|
+| **Compilación** | `dotnet build` y `ng build` con 0 errores | .NET SDK 8, Angular CLI 18 | 0 errores |
+| **TypeScript** | `npx tsc --noEmit` | TypeScript 5.5 | 0 errores |
+| **Pruebas unitarias backend** | `dotnet test` | xUnit + Moq | 53/53 tests |
+| **Pruebas unitarias frontend** | `ng test` (Jasmine + Karma) | Karma 6.4 | 38 tests |
+| **Análisis de seguridad** | Verificación de que no haya secretos hardcodeados en `appsettings.json` | Revisión manual + git diff | ConnectionString removida a env vars |
+| **Prompt Injection** | Revisión de delimitadores y sanitización en prompts | Revisión por pares | Delimitadores `[INICIO…]`/`[FIN…]` + instrucción anti-override |
+| **Estilo y convenciones** | Patrones Clean Architecture, SOLID, separación de capas | Revisión arquitectónica | Sin lógica de negocio en controladores/componentes |
+| **Control de cambios** | `git diff --stat` antes de cada commit | Git | Solo archivos intencionados |
 
 ## Notas
 
 - Toda la asistencia se realizó sobre código local; ningún dato sensible se compartió con servicios cloud.
 - El asistente OpenCode operó exclusivamente en entorno local (terminal + herramientas del sistema).
-- No se utilizaron asistentes basados en cloud (GitHub Copilot, ChatGPT) para este proyecto.
+- Sin uso de asistentes cloud (GitHub Copilot, ChatGPT, etc.) en ninguna fase del proyecto.
+- Toda interacción con el asistente fue revisada, validada y ajustada manualmente antes de integrarse al repositorio.
