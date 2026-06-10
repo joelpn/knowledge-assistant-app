@@ -22,18 +22,18 @@ La solución sigue los principios de **Clean Architecture** con 4 capas desacopl
 
 ```
 ┌─────────────────────────────────────────────────────┐
-│                 KnowledgeAssistant.API               │
-│           (ASP.NET Core Web API / Presentación)      │
+│                 KnowledgeAssistant.API              │
+│           (ASP.NET Core Web API / Presentación)     │
 ├─────────────────────────────────────────────────────┤
-│           KnowledgeAssistant.Application             │
-│          (Casos de uso / Puertos / DTOs)             │
-├─────────────────────────────────────────────────────┤
-│         KnowledgeAssistant.Infrastructure            │
-│    (EF Core · SQL Server · Ollama Client · BG Service)│
-├─────────────────────────────────────────────────────┤
-│              KnowledgeAssistant.Domain               │
-│        (Entidades / Value Objects / Reglas de negocio)│
-└─────────────────────────────────────────────────────┘
+│           KnowledgeAssistant.Application            │
+│          (Casos de uso / Puertos / DTOs)            │
+├────────────────────────────────────────────────────────┐
+│         KnowledgeAssistant.Infrastructure              │
+│    (EF Core · SQL Server · Ollama Client · BG Service) │
+├────────────────────────────────────────────────────────┤
+│              KnowledgeAssistant.Domain                 │
+│        (Entidades / Value Objects / Reglas de negocio) │
+└────────────────────────────────────────────────────────┘
 ```
 
 ### Principios SOLID Aplicados
